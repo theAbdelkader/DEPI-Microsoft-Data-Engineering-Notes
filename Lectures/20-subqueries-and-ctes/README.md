@@ -4,17 +4,25 @@ SQL and Database Management　/　[← 19](../../Lectures/19-joins-and-fanout/RE
 
 ## إزاي أقارن كل عميل بمتوسط إجماليات العملاء؟
 
-Subquery استعلام جوه استعلام. CTE نتيجة مسماة بتعيش لمدة statement واحدة وبتسهل فصل مراحل الحساب. Correlated Subquery بتشير لصف خارجي. كتابة WITH مش ضمان لتخزين النتيجة أو تسريعها.
+Subquery Query جوه Query. CTE نتيجة مسماة بتعيش لمدة statement واحدة وبتسهل فصل مراحل الحساب. Correlated Subquery بتشير لصف خارجي. كتابة WITH مش ضمان لتخزين النتيجة أو تسريعها.
 
-### مثال
+## Reason about the inner result
+
+قبل ما أحط Query جوه واحدة تانية، بشغّل اللي جوه لوحدها. لو راجع رقم واحد ينفع أقارن بيه مباشرة. لو راجع عمود فيه أكتر من صف أستخدم IN حسب السؤال. لو اللي يهمني وجود صف بس أستخدم EXISTS.
+
+في سؤال مين دفع أكتر من متوسط إجماليات العملاء، نتيجة أول CTE فيها صفين (1,200) و(2,80). طبقة تانية ترجع AVG يساوي 140. الطبقة الأخيرة تقارن كل صف من الاتنين بالـ140. إطلاق اسم totals على أول نتيجة بيخليني أراجعها بسهولة.
+
+في NOT EXISTS اربط الـSubquery بالعميل الحالي. لو نسيت o.customer_id=c.id، الـSubquery هتسأل هل فيه أي عملية دفع في الشركة كلها. طالما فيه واحدة، NOT EXISTS هتبقى False لكل العملاء ومش هيرجع حد.
+
+### Worked example
 
 الأول اجمع المدفوع لكل عميل دافع. عندي 200 و80. المتوسط 140. أقارن بالمستوى ده، لو استخدمت AVG على الطلبات مباشرة هيبقى 93.33.
 
-### ملفات التطبيق
+### Lab files
 
 [mysql8.sql](mysql8.sql) · [postgresql.sql](postgresql.sql) · [sql-server.sql](sql-server.sql)
 
-افتح اتصال تدريب جديد وشغّل ملف محرك واحد كامل. الجداول مؤقتة. تاريخ اليوم نص بصيغة ISO لتسهيل المقارنة بين المحركات.
+افتح اتصال تدريب جديد وشغّل ملف محرك واحد كامل. الـTables مؤقتة. تاريخ اليوم نص بصيغة ISO لتسهيل المقارنة بين المحركات.
 
 ```sql
 WITH totals AS (
@@ -24,16 +32,63 @@ WITH totals AS (
 SELECT * FROM totals WHERE revenue > (SELECT AVG(1.0*revenue) FROM totals);
 ```
 
-الناتج المتوقع بنفس ترتيب الأعمدة في نسخة PostgreSQL
+الناتج المتوقع بنفس ترتيب الـColumns في نسخة PostgreSQL
 
 ```text
 (1, 200)
 ```
 
-### جرّب بنفسك
+### Query walkthrough
+
+الـQueries دي بالنتايج على نفس الـFixture. افتح [workshop.sql](workshop.sql) وشغّله لوحده في اتصال PostgreSQL جديد. جرب تتوقع عدد الـRows قبل كل خطوة.
+
+#### Average order
+
+```sql
+SELECT id,amount FROM orders WHERE status='paid' AND amount>
+(SELECT AVG(amount) FROM orders WHERE status='paid');
+```
+
+| id | amount |
+|---|---|
+| 101 | 120 |
+
+المقارنة هنا بين طلب ومتوسط طلبات.
+
+#### Customer average
+
+```sql
+SELECT a.id,a.amount FROM orders a WHERE a.status='paid' AND a.amount>
+(SELECT AVG(b.amount) FROM orders b WHERE b.customer_id=a.customer_id AND b.status='paid');
+```
+
+| id | amount |
+|---|---|
+| 101 | 120 |
+
+النتيجة هنا شبه الأولى بالصدفة. جرّب مبلغ 102 يساوي 300. طلب العميل الوحيد عمره ما هيعدّي متوسطه لوحده.
+
+### Try it yourself
 
 هات العملاء اللي معندهمش أي طلب مدفوع باستخدام NOT EXISTS.
 
-[Quiz 20](../../Quizzes/20.md) · [Assignment 20](../../Assignments/20.md) · [Lab setup](../../START.md)
+<details>
+<summary>Show walkthrough</summary>
+
+لكل عميل ابحث عن صف بنفس customer_id وحالة paid واعكس EXISTS. يرجع 3 و4. NOT IN ممكن يتأثر بقيمة NULL في الـQuery الداخلية.
+
+نفّذ بعد إنشاء جداول الجلسة.
+
+```sql
+SELECT id FROM customers c WHERE NOT EXISTS (
+    SELECT 1 FROM orders o WHERE o.customer_id=c.id AND o.status='paid'
+) ORDER BY id;
+```
+
+</details>
+
+---
+
+[Study guide](../../START.md) · [Data](../../data/README.md) · [Block quiz · 05](../../Quizzes/05.md) · [Module assignment · 03](../../Assignments/03.md)
 
 [← 19](../../Lectures/19-joins-and-fanout/README.md) · [All sessions](../../README.md) · [21 →](../../Lectures/21-window-functions/README.md)
