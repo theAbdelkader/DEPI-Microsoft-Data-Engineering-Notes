@@ -6,6 +6,37 @@ SQL and Database Management　/　[← 20](../../Lectures/20-subqueries-and-ctes
 
 الـWindow بتحسب على مجموعة من غير اختصار الـRows. PARTITION BY بيبدأ مجموعة مستقلة وORDER BY بيحدد الترتيب داخلها. ROW_NUMBER رقم فريد، RANK بيسيب فجوة بعد التعادل وDENSE_RANK لأ.
 
+## A window leaves the row visible
+
+الفرق اللي بيخليني أختار Window بدل GROUP BY هو شكل النتيجة اللي محتاج أسلمها. المدير عايز كل Order جنبها إجمالي العميل ونسبة الطلب منه. لو جمعت حسب العميل هعرف إجماليه، بس هفقد رقم الطلب اللي عايز أعرضه. أقدر أرجع أربط تاني، أو أطلب من الـEngine يحسب الإجمالي لكل مجموعة ويحطه جنب كل صف منها.
+
+```sql
+WITH shares AS (
+    SELECT customer_id, id, amount,
+           SUM(amount) OVER (PARTITION BY customer_id) AS customer_total
+    FROM orders
+    WHERE status = 'paid'
+)
+SELECT customer_id, id, amount, customer_total,
+       ROUND(100.0 * amount / NULLIF(customer_total, 0), 2) AS share_pct
+FROM shares
+ORDER BY customer_id, id;
+```
+
+| Customer | Order | Amount | Customer total | Share |
+|---|---|---:|---:|---:|
+| 1 | 101 | 120 | 200 | 60% |
+| 1 | 105 | 80 | 200 | 40% |
+| 2 | 102 | 80 | 80 | 100% |
+
+ما تجمعش customer_total في التقرير بعد كده. بص هي موجودة كام مرة للعميل 1. الـWindow كررت الإجمالي عشان تستخدمه في مقارنة كل طلب، ولما تجمع العمود كله هتلاقي 480 بدل 280. بص على كل Column واسأل دي قيمة تخص صف الطلب ولا قيمة معروضة عنده بس؟
+
+### What changes if I add ORDER BY?
+
+لو حطيت ORDER BY day,id جوه OVER للمجموع من غير ما تفكر في الـFrame، ممكن تلاقي الأول بقى 120 بدل 200. ساعتها أنت بتقيس طلبه بالنسبة للي دفعه لحد اللحظة دي. لو عايز إجمالي الفترة كلها متضيفش ترتيب جوه المجموع لمجرد إنك عايز ترتيب في العرض. سيب ترتيب العرض للـSELECT الخارجية.
+
+وفي LAG أول صف لكل عميل ملوش سابق. لو عوّضت NULL بصفر وقلت إن الزيادة 120، انت افترضت إن عنده عملية سابقة قيمتها صفر. لو هدفك متابعة تغير قيمة الشراء بين طلبين، أول طلب ملوش مقارنة. اعرضه كده عشان اللي بيقرأ ميفهمش إن فيه نمو حصل.
+
 ## Partition order and frame
 
 بفك الـOVER لثلاث أسئلة. مين الـRows اللي أقارن بيها؟ ده PARTITION BY. مين ييجي الأول؟ ده ORDER BY جوه الـWindow. أستخدم أنهي جزء من المجموعة للحساب الحالي؟ ده الـFrame في الدوال اللي بتدعمه.
