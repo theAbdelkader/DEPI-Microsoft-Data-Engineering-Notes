@@ -1,0 +1,6 @@
+id,customer_id,amount,status,day
+101,1,120,paid,2026-01-01
+102,2,80,paid,2026-01-01
+103,1,40,cancelled,2026-01-02
+104,3,,pending,2026-01-02
+105,1,80,paid,2026-01-03
