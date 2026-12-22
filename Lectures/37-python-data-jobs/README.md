@@ -6,6 +6,35 @@ Advanced Python　/　[← 36](../../Lectures/36-generators-and-files/README.md)
 
 Idempotent يعني تكرار نفس الدفعة يسيب نفس الحالة المطلوبة. افصل التحويل عن الكتابة واختبره بـassert. استخدم معاملات وكتابة بمفتاح معروف. logging يسجل run_id وعدد الـRows من غير أسرار.
 
+## A crash between two statements
+
+افرض إن عندي Batch فيها 100 طلب. الكود بيعمل INSERT لكل واحد وبعدين يكتب في ملف إن الدفعة خلصت. عند الطلب رقم 70 البرنامج وقف. السؤال المهم مش عند أنهي سطر وقف. السؤال كام طلب اتثبت في الـDatabase فعلًا؟ مع Auto-commit ممكن تلاقي 70. لو كل الشغل في Transaction واحدة ولسه مفيش Commit ممكن تلاقي صفر.
+
+جرب المثال ده في الذاكرة من غير Server. هندخل رقمين وبعدين نتعمّد نكرر المفتاح. الـError هيسيب بلوك with، فالـConnection هتتراجع عن الكتابات في المعاملة المفتوحة. إنشاء الجدول هنا تم قبل بداية الإدخال.
+
+```python
+import sqlite3
+
+db = sqlite3.connect(":memory:")
+db.execute("CREATE TABLE payments(id INTEGER PRIMARY KEY, amount INTEGER)")
+try:
+    with db:
+        db.executemany("INSERT INTO payments VALUES (?,?)",
+                       [(1,40),(2,80),(1,40)])
+except sqlite3.IntegrityError:
+    print("rejected batch")
+print(db.execute("SELECT COUNT(*) FROM payments").fetchone()[0])
+db.close()
+```
+
+المتوقع صفر. لو جبت try وexcept جوه الـwith وبلعت الخطأ من غير ما تعمل Rollback، الـContext Manager ممكن يلاقي البلوك خلص عادي فيعتمد أول عمليتين. مكان معالجة الـException هنا غيّر اللي اتكتب فعلًا. جرّب التعديل على النسخة المؤقتة وشوف الفرق.
+
+### One transaction does not cover every effect
+
+لو بعد كتابة الطلب بعت Email للعميل وبعدين الـCommit فشل، الإيميل مش هيرجع. حل شائع إنك تسجل داخل نفس الـTransaction إن فيه رسالة مطلوبة بمعرّف ثابت. Job منفصلة تراجع الرسائل المطلوبة وتوصلها مع حماية من التكرار. كده على الأقل مش هتطلع رسالة لطلب متسجلش أصلًا. لسه محتاج تتعامل مع حالة إرسال نجح وتسجيل نجاح الإرسال وقع.
+
+في الـLogs اكتب وقت البداية والنهاية والـBatch ID وعدد الـRows اللي اتثبتت فعلًا. فرّق بين attempted وcommitted. لو بتسجل كل محاولة ناجحة قبل الـCommit كأنها نهائية، ممكن الـLog يقول 70 والـDatabase تقول صفر. الفارق ده أول حاجة هتعطلك وقت التحقيق.
+
 ## Separate parse and commit
 
 قسم الـJob لـ3 وظائف. واحدة تقرأ، واحدة تحوّل Row وترجع نتيجة أو سبب رفض، وواحدة تكتب Batch. كده أقدر أختبر التحويل من غير Database وأختبر الكتابة لوحدها على نسخة مؤقتة. اكتب Type Hints للمدخلات بس افتكر إنها مش فحص تلقائي وقت التشغيل.
