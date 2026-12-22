@@ -1,70 +1,20 @@
-# Quizzes
+# Block quizzes
 
-[Home](../README.md) · [Challenge set](../Quizzes/Challenges.md)
+- [Quiz 01 · Sessions 01–04](01.md) · 8 questions
+- [Quiz 02 · Sessions 05–08](02.md) · 8 questions
+- [Quiz 03 · Sessions 09–13](03.md) · 10 questions
+- [Quiz 04 · Sessions 14–17](04.md) · 8 questions
+- [Quiz 05 · Sessions 18–21](05.md) · 8 questions
+- [Quiz 06 · Sessions 22–25](06.md) · 8 questions
+- [Quiz 07 · Sessions 26–30](07.md) · 10 questions
+- [Quiz 08 · Sessions 31–34](08.md) · 8 questions
+- [Quiz 09 · Sessions 35–38](09.md) · 8 questions
+- [Quiz 10 · Sessions 39–42](10.md) · 8 questions
+- [Quiz 11 · Sessions 43–46](11.md) · 8 questions
+- [Quiz 12 · Sessions 47–50](12.md) · 8 questions
+- [Quiz 13 · Sessions 51–54](13.md) · 8 questions
+- [Quiz 14 · Sessions 55–59](14.md) · 10 questions
+- [Quiz 15 · Sessions 60–63](15.md) · 8 questions
+- [Quiz 16 · Sessions 64–66](16.md) · 6 questions
 
-- [01 · Prompt Design](01.md)
-- [02 · Few Shot and Evaluation](02.md)
-- [03 · Data Engineering Lifecycle](03.md)
-- [04 · Data Sources and Contracts](04.md)
-- [05 · Operational and Analytical Storage](05.md)
-- [06 · Batch and Streaming](06.md)
-- [07 · Quality Governance and Reliability](07.md)
-- [08 · Python Types and Operators](08.md)
-- [09 · Conditions and Loops](09.md)
-- [10 · Collections and Complexity](10.md)
-- [11 · Functions and Errors](11.md)
-- [12 · Classes and Objects](12.md)
-- [13 · REST APIs and JSON](13.md)
-- [14 · Relational Design](14.md)
-- [15 · SQL Dialects and DDL](15.md)
-- [16 · Select and Filtering](16.md)
-- [17 · Nulls and Aggregation](17.md)
-- [18 · Grouping and Having](18.md)
-- [19 · Joins and Fanout](19.md)
-- [20 · Subqueries and CTEs](20.md)
-- [21 · Window Functions](21.md)
-- [22 · Transactions and Isolation](22.md)
-- [23 · Indexes and Query Plans](23.md)
-- [24 · Views and Database Logic](24.md)
-- [25 · MongoDB Documents and Aggregation](25.md)
-- [26 · Warehouse Architecture](26.md)
-- [27 · Grain and Measures](27.md)
-- [28 · Star and Snowflake](28.md)
-- [29 · Fact Table Patterns](29.md)
-- [30 · SCD and OLAP](30.md)
-- [31 · NumPy Arrays](31.md)
-- [32 · Broadcasting and Statistics](32.md)
-- [33 · Pandas Inspection](33.md)
-- [34 · Cleaning with Pandas](34.md)
-- [35 · Merge and GroupBy](35.md)
-- [36 · Generators and Files](36.md)
-- [37 · Python Data Jobs](37.md)
-- [38 · ETL and ELT](38.md)
-- [39 · Incremental Loads and CDC](39.md)
-- [40 · Validation and Reconciliation](40.md)
-- [41 · Talend Jobs](41.md)
-- [42 · Talend Mapping](42.md)
-- [43 · Talend Context and Recovery](43.md)
-- [44 · Airflow DAGs](44.md)
-- [45 · Airflow Intervals and XCom](45.md)
-- [46 · Pipeline Failures and Monitoring](46.md)
-- [47 · Distributed Processing](47.md)
-- [48 · Spark Architecture](48.md)
-- [49 · Spark Execution and Tuning](49.md)
-- [50 · File Formats and Lake Tables](50.md)
-- [51 · Kafka Fundamentals](51.md)
-- [52 · Kafka Consumer Groups](52.md)
-- [53 · Event Time and Streaming](53.md)
-- [54 · Azure Resource Model](54.md)
-- [55 · Azure Storage and ADLS](55.md)
-- [56 · Azure Data Factory](56.md)
-- [57 · Synapse Analytics](57.md)
-- [58 · Azure Processing Choices](58.md)
-- [59 · Identity Governance and Cost](59.md)
-- [60 · Git and Collaboration](60.md)
-- [61 · Docker Images and Containers](61.md)
-- [62 · Docker Compose and Networking](62.md)
-- [63 · CI and Deployment](63.md)
-- [64 · AI and Machine Learning](64.md)
-- [65 · AI Data Pipelines](65.md)
-- [66 · Responsible AI and Retrieval](66.md)
+[11 additional challenges](Challenges.md) · [Home](../README.md)
