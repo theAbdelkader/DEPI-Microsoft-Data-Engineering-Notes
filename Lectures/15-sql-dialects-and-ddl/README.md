@@ -4,13 +4,21 @@ SQL and Database Management　/　[← 14](../../Lectures/14-relational-design/R
 
 ## لو اتعلمت SQL Server هبدأ من الصفر في MySQL؟
 
-DDL بتحدد شكل الجدول زي CREATE وALTER. DML بتغيّر صفوفه وDCL بتدير الصلاحيات وTCL بتتحكم في المعاملات. SSMS واجهة لإدارة SQL Server والـEngine هو اللي بينفذ.
+DDL بتحدد شكل الـTable زي CREATE وALTER. DML بتغيّر صفوفه وDCL بتدير الصلاحيات وTCL بتتحكم في الـTransactions. SSMS واجهة لإدارة SQL Server والـEngine هو اللي بينفذ.
 
-### مثال
+## Choose constraints on purpose
 
-في SQL Server المفتاح التلقائي غالبًا IDENTITY، في MySQL اسمه AUTO_INCREMENT وفي PostgreSQL ينفع GENERATED AS IDENTITY. استخدمنا IDs صريحة لنفس البيانات عشان المقارنة تبقى عادلة.
+قبل ما أكتب CREATE TABLE بفكر إيه اللي مستحيل أقبله حتى لو الـApplication فيه Bug. مينفعش Payment من غير Order، ومينفعش نفس عملية الدفع تتسجل مرتين. ده يخليني أحتاج NOT NULL وForeign Key وUnique على معرّف العملية عند مزوّد الدفع.
 
-### أقرأ تعريف الجدول إزاي؟
+لو payment_id بيتولد عندي تلقائي، إعادة نفس الرسالة ممكن تاخد رقم جديد وتعدّي. احتفظ بـprovider وexternal_id واعمل عليهم Unique مع بعض لو كل مزود عنده ترقيم مستقل. مجرد توليد ID محلي مش حل للتكرار.
+
+في التدريب جرّب INSERT صحيح وبعده حالة واحدة غلط كل مرة. ده بيخليك تعرف أنهي Constraint اشتغل. لو جرّبت صف فيه 3 مشاكل وصلك أول Error بس، ده مش معناه إن الباقي متسموح. اختبر كمان الـDELETE على Parent ليه Children قبل ما تقرر سياسة الحذف.
+
+### Worked example
+
+في SQL Server المفتاح التلقائي غالبًا IDENTITY، في MySQL اسمه AUTO_INCREMENT وفي PostgreSQL ينفع GENERATED AS IDENTITY. استخدمنا IDs صريحة لنفس الـData عشان المقارنة تبقى عادلة.
+
+### Table definition
 
 ```sql
 CREATE TABLE payments (
@@ -21,28 +29,70 @@ CREATE TABLE payments (
 );
 ```
 
-ده مقطع شرح لجدول دائم في قاعدة تدريب فيها orders دائم. كل سطر دفع له مفتاحه، وطلب واحد ينفع يتقسم على دفعتين. في DECIMAL(12,2) الرقم 12 هو إجمالي الخانات ومنهم خانتين بعد العلامة. ALTER لتعديل البنية. DELETE بيحذف صفوف حسب شرط وDROP بيشيل الكيان نفسه. صلاحيات GRANT وREVOKE محتاجة حساب إدارة مناسب.
+ده مقطع شرح لـTable دائم في Database تدريب فيها orders دائم. كل سطر دفع له مفتاحه، وطلب واحد ينفع يتقسم على دفعتين. في DECIMAL(12,2) الرقم 12 هو إجمالي الخانات ومنهم خانتين بعد العلامة. ALTER لتعديل البنية. DELETE بيحذف صفوف حسب شرط وDROP بيشيل الكيان نفسه. صلاحيات GRANT وREVOKE محتاجة حساب إدارة مناسب.
 
-### ملفات التطبيق
+### Lab files
 
 [mysql8.sql](mysql8.sql) · [postgresql.sql](postgresql.sql) · [sql-server.sql](sql-server.sql)
 
-افتح اتصال تدريب جديد وشغّل ملف محرك واحد كامل. الجداول مؤقتة. تاريخ اليوم نص بصيغة ISO لتسهيل المقارنة بين المحركات.
+افتح اتصال تدريب جديد وشغّل ملف محرك واحد كامل. الـTables مؤقتة. تاريخ اليوم نص بصيغة ISO لتسهيل المقارنة بين المحركات.
 
 ```sql
 SELECT id, amount FROM orders WHERE amount IS NULL;
 ```
 
-الناتج المتوقع بنفس ترتيب الأعمدة في نسخة PostgreSQL
+الناتج المتوقع بنفس ترتيب الـColumns في نسخة PostgreSQL
 
 ```text
 (104, NULL)
 ```
 
-### جرّب بنفسك
+### Query walkthrough
 
-صمّم جدول دفعات بمفتاح فريد ومبلغ موجب وإشارة لطلب موجود.
+الـQueries دي بالنتايج على نفس الـFixture. افتح [workshop.sql](workshop.sql) وشغّله لوحده في اتصال PostgreSQL جديد. جرب تتوقع عدد الـRows قبل كل خطوة.
 
-[Quiz 15](../../Quizzes/15.md) · [Assignment 15](../../Assignments/15.md) · [Lab setup](../../START.md)
+#### Inspect inserted rows
+
+```sql
+SELECT * FROM payments ORDER BY payment_id;
+```
+
+| payment_id | order_id | amount |
+|---|---|---|
+| 1 | 101 | 70 |
+| 2 | 101 | 50 |
+| 3 | 102 | 70 |
+
+شوف Order 101 اتقسم دفعتين بمفتاحين مختلفين.
+
+#### Reconcile
+
+```sql
+SELECT o.id, o.amount, SUM(p.amount) AS received
+FROM orders o JOIN payments p ON o.id=p.order_id
+GROUP BY o.id,o.amount ORDER BY o.id;
+```
+
+| id | amount | received |
+|---|---|---|
+| 101 | 120 | 120 |
+| 102 | 80 | 70 |
+
+الـFK ضمن إن الطلب موجود. تطابق القيمة محتاج Check مستقل. الطلب 102 لسه ناقصه 10.
+
+### Try it yourself
+
+صمّم Table دفعات بمفتاح فريد ومبلغ موجب وإشارة لطلب موجود.
+
+<details>
+<summary>Show walkthrough</summary>
+
+payment_id PRIMARY KEY مع order_id NOT NULL REFERENCES orders(id) وamount DECIMAL(12,2) NOT NULL CHECK(amount>0). جرّب رفض مفتاح مكرر وصفر.
+
+</details>
+
+---
+
+[Study guide](../../START.md) · [Data](../../data/README.md) · [Block quiz · 04](../../Quizzes/04.md) · [Module assignment · 03](../../Assignments/03.md)
 
 [← 14](../../Lectures/14-relational-design/README.md) · [All sessions](../../README.md) · [16 →](../../Lectures/16-select-and-filtering/README.md)
