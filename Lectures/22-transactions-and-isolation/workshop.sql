@@ -1,0 +1,12 @@
+CREATE TEMP TABLE accounts(id INTEGER PRIMARY KEY, balance INTEGER NOT NULL CHECK(balance>=0));
+INSERT INTO accounts VALUES (1,100),(2,50);
+BEGIN;
+UPDATE accounts SET balance=balance-30 WHERE id=1 AND balance>=30;
+SELECT * FROM accounts ORDER BY id;
+SAVEPOINT after_debit;
+UPDATE accounts SET balance=balance+30 WHERE id=2;
+SELECT * FROM accounts ORDER BY id;
+ROLLBACK TO SAVEPOINT after_debit;
+SELECT * FROM accounts ORDER BY id;
+ROLLBACK;
+SELECT * FROM accounts ORDER BY id;
