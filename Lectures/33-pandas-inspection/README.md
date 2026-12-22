@@ -6,6 +6,36 @@ Advanced Python　/　[← 32](../../Lectures/32-broadcasting-and-statistics/REA
 
 Series عمود بقيم وIndex، وDataFrame Table. اقرأ عينة بـhead وراجع info وdtypes ونسب النقص والتكرار على المفتاح. loc بتختار بالتسمية أو شرط وiloc بالموقع.
 
+## Inspect a table before you trust it
+
+افترض إن المصدر بعتلك ملف حوالي 200 ألف Row. أول خمس سطور شكلهم مظبوط. هل تبدأ الـCleaning؟ أنا الأول ببني Profile أقدر أرجعله بعد التغييرات. هسجل عدد السطور، أسماء الأعمدة، الأنواع، القيم الفريدة لو عددها صغير، وعدد المفقود. هبدأ بالـID والـStatus والـAmount لأن أخطاء التلاتة دول ليها تأثير مباشر على الإيراد.
+
+```python
+from io import StringIO
+import pandas as pd
+sample = StringIO("""id,area,amount,status
+101,001,120,paid
+102,002,80,paid
+102,002,80,PAID
+104,003,,pending
+105,001,0,paid
+""")
+df = pd.read_csv(sample, dtype={"area": "string", "amount": "Int64"})
+print(df.dtypes)
+print(df["status"].value_counts(dropna=False))
+print(df.loc[df["id"].duplicated(keep=False)])
+```
+
+انتبه إن area اتقرت نص من البداية. لو انتظرت لحد ما تتقرا 1 و2 و3 وبعدين عملت astype(str) هتلاقي الأصفار راحت. النوع Int64 بحرف كبير بيسمح إن العمود يبقى أرقام صحيحة ومعاها قيمة مفقودة. لو فلترت amount == 0 هتشوف 105، إنما isna هترجع 104. في التقرير الفرق بينهم معناه هل العميل خد منتج مجاني ولا لسه مفيش معلومة.
+
+### Count duplicates at the right level
+
+الصفين 102 مختلفين في حالة الأحرف. لو عملت duplicated على الصف كله مش هتلاقيهم مطابقين. لو العقد بيقول Order ID يظهر مرة واحدة يبقى لازم تفحص التكرار على id. جرب keep=False بدل الافتراضي عشان تشوف النسختين وتراجعهم مع بعض، خصوصًا لو الملف فيه عشرات الأعمدة.
+
+لو الفريق قال إن الملف ده Change Log مش Snapshot، القاعدة نفسها اتغيرت. تكرار رقم الطلب ممكن يبقى طبيعي. ساعتها اسأل عن توقيت التغيير أو رقم النسخة واجمعهم مع الـID. متشغلش Drop Duplicates قبل ما تتأكد من معنى الـRow.
+
+فكّر كمان في التوزيع. لو الـProfile الطبيعي للحالات فيه paid وcancelled وpending، ظهور PAID ممكن يفسّر انخفاض مفاجئ في المدفوع حتى لو الـData كاملة. الـProfile الأولاني ده دليل مهم، حفظه قبل التنظيف بيخليك تثبت إيه اللي اتغير.
+
 ## Inspect the imported data
 
 قبل أي Cleaning بكتب توقعاتي. الملف المفروض صف لكل Order و5 أعمدة والـID فريد، والـAmount ممكن ينقص في pending. الـhead بتوريني شكل بس، متقدرش تثبت إن آخر الملف سليم.
