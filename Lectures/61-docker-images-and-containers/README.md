@@ -6,6 +6,31 @@ Deployment and DevOps　/　[← 60](../../Lectures/60-git-and-collaboration/REA
 
 Image قالب بطبقات وContainer نسخة تشغيل ليها طبقة كتابة خاصة. Dockerfile تعليمات البناء. COPY ينقل ملفات أثناء البناء وCMD أمر التشغيل الافتراضي. الـContainer بيشارك نواة بيئة تشغيل الحاويات بعكس VM بنظام ضيف مستقل.
 
+## What the container actually receives
+
+الـDockerfile اللي تحت صغير عشان نعرف نتتبّع كل حاجة. عندنا total.py وorders.csv. لو أنا واقف في فولدر المحاضرة وشغّلت docker build والنقطة في الآخر، أنا بحدد الـBuild Context. دي الملفات اللي الـBuilder يقدر يوصلها حسب قواعد الاستبعاد. أما الـDockerfile فهو اللي بيحدد أنهي ملفات هتتنسخ للصورة وإيه التعليمات اللي هتتنفذ.
+
+خلينا نمشي خطوة خطوة. FROM بيختار بيئة فيها Python جاهز. WORKDIR بيحدد /lab كمكان للخطوات الجاية. COPY بتحط نسخة من الملفين في المكان ده. USER بيحدد الهوية اللي هتشغل الأمر. CMD بيقول لما أبدأ حاوية من الـImage من غير أمر بديل، أشغّل إيه. يعني SUM نفسها مش بتتحسب كل ما ببني، بتتحسب لما بشغّل الـContainer.
+
+### Try two inputs against the same image
+
+بعد بناء depi-total:lab زي ما موضح تحت، نفّذ التجربة دي في PowerShell من نفس فولدر المحاضرة. بتعمل نسخة مؤقتة من ملف التدريب وبتوصلها للـContainer في وضع القراءة بس، من غير ما تعدّل المصدر.
+
+```powershell
+$trial = Join-Path $env:TEMP ("orders-" + [guid]::NewGuid() + ".csv")
+(Get-Content .\orders.csv) -replace '^101,1,120,', '101,1,130,' |
+    Set-Content -Encoding ASCII $trial
+docker run --rm depi-total:lab
+docker run --rm --mount "type=bind,source=$trial,target=/lab/orders.csv,readonly" depi-total:lab
+docker run --rm depi-total:lab
+```
+
+المتوقع 280، بعدين 290، بعدين 280. أثناء التشغيل التاني المسار اللي السكربت بيقراه كان بيشاور على النسخة الخارجية. النسخة اللي جوه الـImage لسه موجودة. التشغيل التالت بدأ من الصورة من غير Mount فشاف القيمة القديمة. استخدمنا ASCII لأن عينة الطلبات دي محتواها أرقام وحروف إنجليزي، متنسخش اختيار الترميز ده لملف فيه عربي.
+
+### Pick what belongs in the image
+
+لو الكود بيتغير كل شهر والـData كل يوم، خلي الـImage فيها الكود والمكتبات، والـData تيجي وقت التشغيل. لو هدفك تمرين هتعيده بنفس الخمس طلبات، وجود العينة جواها يسهل إن حد يشوف نفس النتيجة. في مشروع حقيقي راجع الـBuild Context عشان ما تنقلش ملفات خاصة أو بيانات عملاء لمجرد إنك كتبت COPY لنقطة المشروع كلها.
+
 ## Build once run twice
 
 افتح الـDockerfile في الفولدر. FROM بتحدد صورة نبدأ منها. WORKDIR بيظبط المسار جوه الـImage. COPY بتنقل الملفين من الـBuild Context، يعني المجلد اللي بعتّه وقت البناء. USER بيحدد الهوية اللي هتشغل السكربت وCMD الأمر الافتراضي.
