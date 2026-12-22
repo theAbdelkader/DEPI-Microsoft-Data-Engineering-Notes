@@ -6,6 +6,39 @@ SQL and Database Management　/　[← 14](../../Lectures/14-relational-design/R
 
 DDL بتحدد شكل الـTable زي CREATE وALTER. DML بتغيّر صفوفه وDCL بتدير الصلاحيات وTCL بتتحكم في الـTransactions. SSMS واجهة لإدارة SQL Server والـEngine هو اللي بينفذ.
 
+## Understand what the engine actually enforces
+
+وأنا بكتب أول Table بيكون سهل أبدأ من أسماء الأعمدة وأنسى اللي هيحصل لو اتنين حاولوا يدخلوا نفس الـPayment في نفس الوقت. افترض إن كل واحد عمل SELECT الأول وملقاش العملية. بعدها الاتنين دخلوا INSERT. لو الحماية الوحيدة موجودة في كود الـApplication، ممكن الاتنين ينجحوا. الـUnique Constraint بيحط القاعدة في المكان اللي بيشوف كل الكتابات.
+
+```sql
+CREATE TEMP TABLE receipts (
+    id INTEGER PRIMARY KEY,
+    provider VARCHAR(20) NOT NULL,
+    external_id VARCHAR(40) NOT NULL,
+    amount DECIMAL(12,2) NOT NULL CHECK (amount > 0),
+    UNIQUE (provider, external_id)
+);
+
+INSERT INTO receipts VALUES (1, 'bank_a', 'X7', 100);
+INSERT INTO receipts VALUES (2, 'bank_b', 'X7', 100);
+SELECT provider, external_id, amount FROM receipts ORDER BY id;
+```
+
+المثال لـPostgreSQL في اتصال تدريب جديد. الاتنين هيدخلوا لأن الزوج مختلف. لو بدلت bank_b بـbank_a مع إن الـID المحلي لسه مختلف، هتشوف تعارض على الـUnique. عشان تجرّب كل خطأ لوحده شغّل كل تجربة مستقلة بعد الصفين الصحيحين في وضع Auto-commit.
+
+| New values | Expected outcome |
+|---|---|
+| 3, bank_a, X7, 80 | Duplicate business key |
+| 3, bank_a, X8, 0 | CHECK violation |
+| 3, bank_a, X8, NULL | NOT NULL violation |
+| 1, bank_c, X9, 70 | Duplicate primary key |
+
+### When requirements change
+
+بعد أسبوع طلبوا عملة كل عملية. لو الـTable مليانة، إضافة currency إجباري محتاجة نعرف عملة القديم. لو حطيت Default لكل التاريخ لمجرد إن النموذج الجديد بيدي EGP بشكل افتراضي، ممكن تقلب مبيعات بعملة تانية من غير ما تعرف. ضيف العمود في مرحلة انتقالية، رجّع العملة من المصدر، عدّ الحالات اللي لسه ناقصة، وبعدين فعّل القيد لما تبقى متأكد من القيم.
+
+وده مكان مفيد نفهم فيه الفرق بين ALTER اللي بيغيّر تعريف الـTable، وUPDATE اللي بيغيّر القيم. لو المشروع فيه أكتر من خدمة بتكتب، اتفق مين هيبدأ يبعت العملة وإمتى، وإلا ممكن التغيير السليم على الـDatabase يوقف كاتب قديم.
+
 ## Choose constraints on purpose
 
 قبل ما أكتب CREATE TABLE بفكر إيه اللي مستحيل أقبله حتى لو الـApplication فيه Bug. مينفعش Payment من غير Order، ومينفعش نفس عملية الدفع تتسجل مرتين. ده يخليني أحتاج NOT NULL وForeign Key وUnique على معرّف العملية عند مزوّد الدفع.
