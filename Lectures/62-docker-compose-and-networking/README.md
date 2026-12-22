@@ -6,6 +6,35 @@ Deployment and DevOps　/　[← 61](../../Lectures/61-docker-images-and-contain
 
 كل خدمة ليها سياق شبكة مستقل افتراضيًا. Compose بيعرّف Services وNetworks وVolumes. على الشبكة المشتركة استخدم اسم الخدمة ومنفذها الداخلي. نشر منفذ للمضيف مسألة منفصلة.
 
+## Debug a connection in the right order
+
+أول مرة أشغل Postgres في Container وبرنامج تاني في Container منفصلة، ممكن أفتكر إن localhost معناها اللابتوب نفسه من أي مكان. من جوه حاوية report، localhost معناها نفس البيئة اللي بتشغّل report. لو Postgres موجودة في خدمة db، استخدم اسم الخدمة على الشبكة المشتركة. لو كتبت اسم غلط، تغيير الباسورد عشر مرات مش هيحل مشكلة الوصول.
+
+اقرأ رسالة الخطأ كإنها بتقولك وصلت لأنهي مرحلة. لو اسم الخدمة مش بيتحل لعنوان، راجع الاسم والشبكة. لو الاتصال مرفوض، شوف هل العملية مستمعة على البورت ده وهل بدأت تستقبل اتصالات. لو وصلت لرسالة فشل تسجيل الدخول، يبقى قدرت تتكلم مع سيرفر ومحتاج تراجع الهوية والإعدادات. لو ظهرت relation does not exist، انت غالبًا دخلت الـDatabase بالفعل بس مش شايف الـTable المطلوبة.
+
+### Follow the first and second startup
+
+في أول تشغيل الـVolume فاضية. الصورة بتجهّز الـDatabase وتشغّل init.sql في مرحلة التهيئة. بعدها الـhealthcheck يتأكد إن الخدمة قابلة للاتصال والـreport تقرأ النتيجة. في التشغيل التاني الـVolume فيها الحالة اللي اتعملت قبل كده. متتوقعش إن init.sql تتنفذ من أولها كل مرة.
+
+| Change before restart | What to expect |
+|---|---|
+| Change the reporting query | Recreated report runs the new query |
+| Edit init.sql only | Existing database keeps its previous rows |
+| Generate a different client password | Login may fail against the existing volume |
+| Stop containers and keep the named volume | Data remains available for the next run |
+
+### Inspect before changing anything
+
+```powershell
+docker compose ps -a
+docker compose logs --tail 30 db
+docker compose logs --tail 30 report
+```
+
+ابدأ بالحالة وبعدين اقرأ الـLogs بالترتيب. لو report خرجت بكود نجاح بعد طباعة صف النتيجة، المهمة خلصت طبيعي. لو db بتعيد التشغيل باستمرار، اعرف السبب من أول Error واضح. مسح الـVolume ممكن يخلي التجربة تبدأ من أولها بس هيمسح الحالة اللي بتحاول تفهمها. لو عايز تجرب من الصفر استخدم مشروع تدريب معزول باسم تاني وبيانات صناعية.
+
+الـhealthcheck اللي بيسأل هل السيرفر جاهز مش اختبار إن كل الجداول متاحة لكل User. في التطبيق الأوسع، شغّل Query صغيرة بالهوية الفعلية وتأكد إن نسخة الـSchema مناسبة قبل بدء التحميل.
+
 ## Trace the connection
 
 الـCompose عندنا فيه db وreport. أول مرة الـdb تبدأ بمجلد Data فاضي هتنفّذ init.sql. بعد كده الـhealthcheck بيتأكد إن السيرفر بيستقبل اتصال، وخدمة التقرير بتشغّل psql على اسم db. النتيجة المفروض 5 و280.
