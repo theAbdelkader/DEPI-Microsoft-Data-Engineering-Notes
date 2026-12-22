@@ -6,6 +6,33 @@ SQL and Database Management　/　[← 23](../../Lectures/23-indexes-and-query-p
 
 View Query مسمى. Materialized View بتخزن ناتج محتاج Refresh حسب المحرك. Function بترجع قيمة أو Table وProcedure مناسبة لتنفيذ خطوات. Trigger بيتنفذ عند حدث زي INSERT فممكن يخفي شغل عن القارئ.
 
+## One business definition, several consumers
+
+لو المالية بتكتب status='paid' والتسويق بيكتب status<>'cancelled'، أول طلب pending هيعمل فرق. أحيانًا الاتنين صح لأن التسويق مهتم بالطلبات المفتوحة. اللي يبوّظ الدنيا إن الاتنين يسموا الناتج Revenue. قبل ما أعمل View بكتب اسم دقيق ووصف لمستوى الصف وتاريخ القياس.
+
+```sql
+CREATE TEMP VIEW paid_orders AS
+SELECT id AS order_id, customer_id, day AS order_day, amount
+FROM orders
+WHERE status = 'paid';
+
+SELECT customer_id, SUM(amount) AS paid_total
+FROM paid_orders
+GROUP BY customer_id ORDER BY customer_id;
+```
+
+ده مثال PostgreSQL بعد الـSetup بتاع الجلسة. الـView لسه فيها Order لكل Row. بالتالي فريق يقدر يجمع حسب العميل وفريق تاني حسب اليوم. لو عملتها متجمعة حسب اليوم من البداية، مش هتعرف ترجع تعرض العملاء من الـView نفسها. طريقة تصميم الـInterface بتحدد نوع الأسئلة المتاحة.
+
+### Watch what changes
+
+في نفس الاتصال افتح BEGIN وعدّل الطلب 104 وخلي حالته paid والمبلغ 60. اعمل SELECT SUM(amount) FROM paid_orders. المفروض تشوف 340 لأنك بتقرا داخل نفس المعاملة اللي كتبت التغيير. اعمل ROLLBACK واقرا تاني، هترجع 280. الـView العادية بتقدم تعريف للقراءة، فمفيش خطوة منفصلة لازم تعملها لمزامنة نسخة من النتيجة.
+
+لو عندك Dashboard محتاجة تجميع معقد جدًا كل دقيقة بس مقبول الأرقام تتأخر ساعة، ممكن تستخدم Materialized View وتتفق على ميعاد Refresh. وقتها اعرض آخر نجاح للتحديث. لو تحديث الساعة 10 فشل، كون الQuery على النسخة القديمة شغال مش معناه إن أرقام الساعة 10 موجودة.
+
+### Know when a trigger is surprising
+
+افترض إنك بتسجل أي تعديل للمبلغ في Audit Table. Trigger على التعديل يقدر يشوف القيمة القديمة والجديدة حتى لو حد كتب التعديل من مكان مختلف عن الـApplication. طب لو عملت UPDATE لمليون Row؟ Trigger على مستوى الصف ممكن يتنفذ مليون مرة. اختبر دفعة واقعية وراجع تكلفة كتابة سجل المراجعة وسلوك الـRollback قبل ما تستغرب إن عملية بسيطة بقت بطيئة.
+
 ## Decide when to compute
 
 لو 4 تقارير عندهم نفس شرط المبيعات، تعديل الشرط في 3 ونسيانه في الرابع هيعمل فرق صعب تلاحظه. بحط تعريف موحد في View وأخلي كل Report يختار الفترة المطلوبة. راجع صلاحيات المصدر وطريقة تنفيذ الـView في المحرك قبل الاعتماد عليها لإخفاء أعمدة.
