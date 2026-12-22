@@ -1,0 +1,24 @@
+name: depi-notes-lab62
+services:
+  db:
+    image: postgres:16-alpine
+    environment:
+      POSTGRES_PASSWORD: ${LAB_PASSWORD:?Set a temporary LAB_PASSWORD first}
+    volumes:
+      - labdata:/var/lib/postgresql/data
+      - ./init.sql:/docker-entrypoint-initdb.d/01.sql:ro
+    healthcheck:
+      test: ["CMD-SHELL","pg_isready -U postgres -h 127.0.0.1"]
+      interval: 3s
+      timeout: 3s
+      retries: 20
+  report:
+    image: postgres:16-alpine
+    depends_on:
+      db:
+        condition: service_healthy
+    environment:
+      PGPASSWORD: ${LAB_PASSWORD:?Set a temporary LAB_PASSWORD first}
+    command: ["psql","-h","db","-U","postgres","-c","SELECT count(*) AS rows, sum(amount) FILTER (WHERE status = 'paid') AS paid FROM orders"]
+volumes:
+  labdata:
