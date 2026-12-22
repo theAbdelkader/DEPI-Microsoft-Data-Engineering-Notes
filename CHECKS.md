@@ -1,12 +1,15 @@
 # Verification scope
 
-| Area | Local check |
-|---|---|
-| Python | Ran 17 practice scripts with Python 3.12, the reconciliation project and the Docker lab's Python entry point outside Docker |
-| Notebooks | Executed the code in both notebook examples with Python and saved the outputs |
-| SQL | Checked the common query logic and expected results with SQLite, including the city report. The query plan is engine-specific |
-| Structure | Checked numbering, local Markdown links, Python syntax, JavaScript syntax and YAML parsing |
-| External runtimes | Native database servers, mongosh, Airflow, Spark, Talend, Docker and GitHub Actions were not run here |
-| Theory | Azure exercises require no subscription. Kafka examples model delivery using local events |
+Run `python tools/check.py` from the repository root after installing the dependencies. The script uses local fixtures and does not connect to a database server or cloud account.
 
-[Setup and repeatable checks](START.md)
+| Area | Checks |
+|---|---|
+| Python | Local practice and trace scripts, Python assignment solutions and the reconciliation mini project |
+| SQL | The common logic of the PostgreSQL workshops and the revenue report was run against an in-memory SQLite fixture. A native database server is needed to verify dialect-specific behavior |
+| Notebook files | Stored outputs included for the two examples |
+| Structure | Internal Markdown links, numbering, Python syntax, YAML structure and archive integrity |
+| Outside local coverage | Native PostgreSQL, MySQL, SQL Server, MongoDB, Docker, Airflow, Spark, Talend and hosted CI were not run here |
+
+Kafka examples illustrate event semantics in memory. Azure questions are design exercises.
+
+[Back to setup](START.md)
