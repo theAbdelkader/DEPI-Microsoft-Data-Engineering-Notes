@@ -1,5 +1,7 @@
 # Verification scope
 
+The function lab runs independently with `python tools/functions.py --all`. It includes 75 Python / NumPy / Pandas examples and 51 SQL examples on isolated, in-memory SQLite connections. Individual Markdown examples marked for PostgreSQL, MySQL, SQL Server or hosted services require their own environments.
+
 Run `python tools/check.py` from the repository root after installing the dependencies. The script uses local fixtures and does not connect to a database server or cloud account.
 
 | Area | Checks |
