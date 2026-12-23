@@ -1,5 +1,7 @@
 # Quick reference
 
+[Functions and queries](Functions.md) · [Tools and commands](Tools.md)
+
 ## SQL · اختار الأداة من المطلوب
 
 | المطلوب | البداية | راجع |
